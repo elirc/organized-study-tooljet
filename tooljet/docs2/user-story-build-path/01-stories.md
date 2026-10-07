@@ -237,7 +237,8 @@
 - [ ] `FolderAppsService.create` verifies folder belongs to current organization.
 - [ ] It verifies the user can edit or manage the app before linking.
 - [ ] `remove` enforces equivalent permission.
-- [ ] Tests cover cross-organization and insufficient-permission attempts.
+- [ ] `FoldersService.updateFolder` gets the same tenant scoping, because today it renames by `{ id }` only (`server/src/modules/folders/service.ts:42`). Mirror `deleteFolder` (52-58).
+- [ ] Tests cover cross-organization and insufficient-permission attempts. **Check:** a test where the caller's `organizationId` differs from the folder's must fail on today's code for create, remove *and* rename, and pass after your change.
 - [ ] Frontend displays meaningful errors.
 **Files You'll Likely Touch:** `server/src/modules/folder-apps/controller.ts` pass user into create/remove (`server/src/modules/folder-apps/controller.ts:27-40`); `server/src/modules/folder-apps/service.ts` close TODO gaps (`server/src/modules/folder-apps/service.ts:22-50`); ability services referenced by constructor (`server/src/modules/folder-apps/service.ts:15-20`, `67-77`); `server/src/entities/folder.entity.ts` org boundary (`server/src/entities/folder.entity.ts:29-30`); `frontend/src/_services/folder.service.js` error path already uses `handleResponse` (`frontend/src/_services/folder.service.js:56-82`); tests under `server/test/services`.
 **High-Level Implementation Plan:**

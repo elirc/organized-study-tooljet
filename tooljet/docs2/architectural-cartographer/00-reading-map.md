@@ -42,7 +42,7 @@ ToolJet is a low-code builder where users create apps, workflows, modules, folde
 2. Backend routes without `JwtAuthGuard` are suspicious unless intentionally public (`server/src/modules/folders/controller.ts:18-37` shows the expected pattern).
 3. DTO fields without validation may let invalid payloads reach services (`server/src/modules/folders/dto/index.ts:30-43` shows the expected pattern).
 4. TypeORM writes outside transactions need careful review because the codebase often uses `dbTransactionWrap` (`server/src/modules/folders/service.ts:16-35`).
-5. TODOs near permissions are real risk signals (`server/src/modules/folder-apps/service.ts:32-50`).
+5. TODOs near permissions are real risk signals (`server/src/modules/folder-apps/service.ts:32-50`). Absence of a TODO is not safety, though: `FoldersService.updateFolder` updates by `{ id }` alone (`server/src/modules/folders/service.ts:42`), while `deleteFolder` scopes by `organizationId` (line 57). Read every write's `where` clause, not just the comments.
 6. Mutating arrays pulled from Zustand state can create subtle UI bugs (`frontend/src/_stores/appDataStore.js:141-150`, `frontend/src/_stores/appDataStore.js:165-178`).
 7. Response shape conversions from camelCase to snake_case must match frontend expectations (`server/src/modules/folders/service.ts:34-35`, `frontend/src/HomePage/Folders.jsx:99-100`).
 8. Legacy React patterns mixed with modern routes deserve regression testing (`frontend/src/App/App.jsx:509-517`).

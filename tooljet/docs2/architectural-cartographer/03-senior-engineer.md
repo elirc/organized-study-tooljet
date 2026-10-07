@@ -50,11 +50,14 @@ async create(folderId: string, appId: string, user: User): Promise<FolderApp> {
 }
 ```
 
+Finding (missed by the TODO-driven review): `FoldersService.updateFolder` is **not** tenant-scoped. Delete loads by `{ id, organizationId }` and then deletes by both (`server/src/modules/folders/service.ts:52-58`), but rename runs `manager.update(Folder, { id: folderId }, { name: folderName })` with no organization condition (`server/src/modules/folders/service.ts:37-51`, line 42). The guard doesn't compensate. `FeatureAbilityFactory` grants `UPDATE_FOLDER` on the `Folder` subject type with **no conditions** to anyone with `folderCRUD`/admin (`server/src/modules/folders/ability/index.ts`), and the controller passes the raw `:id` straight through (`server/src/modules/folders/controller.ts:25-30`). By reading alone, a folder-admin in workspace A who knows a folder UUID from workspace B can rename it. UUIDs make that hard to exploit, but "unguessable" is not authorization. The fix mirrors delete: `manager.update(Folder, { id: folderId, organizationId: user.organizationId }, ...)` and throw `NotFoundException` when `affected === 0`. The same reasoning applies to `FolderAppsService.remove` (`server/src/modules/folder-apps/service.ts:47-52`), which deletes by `{ folderId, appId }` under its own TODO. This is unverified at runtime: confirm no middleware sets `tj_resource_id` for this route (`server/src/modules/app/guards/ability.guard.ts:144-147`) before filing.
+**Check:** list every `manager.update`/`manager.delete` in `server/src/modules/folders/` and `folder-apps/`, and mark each as tenant-scoped or not. You should find exactly one scoped write.
+
 Finding: `authHeader` reads PAT from embedded app context and sends it as `tj_auth_token` outside login/logout (`frontend/src/_helpers/auth-header.js:27-36`). Any new endpoint that accepts PAT should verify route scope and audit behavior.
 
 ## TypeScript Discipline Review
 
-Backend type contracts are strongest at DTO/entity boundaries (`server/src/modules/folders/dto/index.ts:30-52`, `server/src/entities/folder.entity.ts:17-63`). Weak spots are `any`/untyped controller parameters such as `@Query() query` in folder-apps (`server/src/modules/folder-apps/controller.ts:20-25`) and loosely typed `user` in `FoldersService.createFolder` (`server/src/modules/folders/service.ts:13-16`).
+Backend type contracts are strongest at DTO/entity boundaries (`server/src/modules/folders/dto/index.ts:30-52`, `server/src/entities/folder.entity.ts:17-63`). Weak spots are `any`/untyped controller parameters such as `@Query() query` in folder-apps (`server/src/modules/folder-apps/controller.ts:20-25`). There is also the inline body type `@Body() createBody: { folder_id: string; app_id: string }` (line 29). The global `ValidationPipe({ whitelist: true, transform: true })` (`server/src/main.ts:171`) validates only *class* DTOs with decorators, so an inline object type gets no runtime validation at all, and a missing `folder_id` reaches the service as `undefined` and loosely typed `user` in `FoldersService.createFolder` (`server/src/modules/folders/service.ts:13-16`).
 
 ## Custom Abstractions Inventory
 
@@ -85,8 +88,10 @@ it('returns a friendly duplicate-folder-name error inside one organization and t
 
 ## Git History Learning Exercise
 
+These are **hypothetical commit messages**, written to match the current code. They are not real ToolJet commits, and this study import is a single snapshot commit with no history to check them against. Use them to practice reasoning from code to motivation. Don't cite them as history.
+
 1. `feat(apps): create default home page during app creation` implies app creation moved from one row to a graph of app/version/page (`server/src/modules/apps/util.service.ts:128-140`).
-2. `fix(folders): scope delete by organization id` implies prior deletes could be cross-tenant; current delete scopes by `organizationId` (`server/src/modules/folders/service.ts:52-58`).
+2. `fix(folders): scope delete by organization id` would explain why delete scopes by `organizationId` (`server/src/modules/folders/service.ts:52-58`). The natural follow-up, `fix(folders): scope rename by organization id`, is still missing (line 42).
 3. `chore(server): centralize module loading in AppModuleLoader` implies dynamic module complexity grew (`server/src/modules/app/loader.ts:20-172`).
 4. `perf(frontend): add bundle analyzer scripts` implies bundle size became an operational concern (`frontend/package.json:270-272`).
 5. `security(folder-apps): enforce app permission before linking folder` would close the TODO risk in `server/src/modules/folder-apps/service.ts:32-50`.

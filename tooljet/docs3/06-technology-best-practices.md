@@ -166,6 +166,10 @@ async deleteFolder(user, id): Promise<DeleteResult> {
 
 The important best practice here is tenant safety: delete first checks the folder belongs to the user's organization, then deletes with both `id` and `organizationId` (`server/src/modules/folders/service.ts:52-58`).
 
+Contrast it with the method just above it in the same file. `updateFolder` runs `manager.update(Folder, { id: folderId }, { name: folderName })` (`server/src/modules/folders/service.ts:42`) with **no** `organizationId` in the criteria, and the folder ability rule grants `UPDATE_FOLDER` without conditions. Learn the pattern from `deleteFolder`, not from its neighbor. "Every write's `where` includes the tenant key" is a rule you can check mechanically in review.
+
+**Check:** rewrite line 42 so a rename in another workspace changes zero rows, and say what the method should return or throw when `affected === 0`.
+
 ## NestJS
 
 NestJS is the backend framework. The folder controller is a good example of a thin controller (`server/src/modules/folders/controller.ts:13-37`).

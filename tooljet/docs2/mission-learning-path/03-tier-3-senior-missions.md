@@ -105,6 +105,7 @@ How to self-grade: cite the service/entity/test ranges and identify setup/assert
 feat(apps): initialize v1 home page during app creation -> points to AppsUtilService default version/page code.
 security(folders): scope delete by organization -> points to FoldersService.deleteFolder tenant condition.
 ```
+These messages are *invented* to fit the code. This import has a single snapshot commit, so there is no real history to look them up in. Write your own as practice, and include one that fixes the unscoped rename at `server/src/modules/folders/service.ts:42`.
 **The Aha Moment:** A commit message should make future architecture easier to explain.
 **Socratic Checkpoint:** What commit explains default pages? What commit explains tenant-scoped deletes? What commit explains module loader? What commit would close a security TODO? What commit would reduce frontend complexity?
 How to self-grade: cite each file range and write five commit messages with impact.
